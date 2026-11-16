@@ -1,6 +1,7 @@
-# As baterias do site: as regras dos dados e o «caminho do cliente» (cada mudança que o painel
-# pode fazer ao conteúdo, com o gerador a correr sobre o resultado). Correm só quando muda o
-# código — as gravações do painel mexem em content/ e media/ e não precisam de esperar por elas.
+# As baterias do site: as regras dos dados, as páginas de texto (o HTML dos marcadores {{…}}) e o
+# «caminho do cliente» (cada mudança que o painel pode fazer ao conteúdo, com o gerador a correr
+# sobre o resultado). Correm só quando muda o código — as gravações do painel mexem em content/ e
+# media/ e não precisam de esperar por elas.
 name: Testes
 
 on:
@@ -31,5 +32,7 @@ jobs:
         run: node scripts/testar-regras.mjs
       - name: As imagens (o caminho do cliente gera o site sem as refazer)
         run: python scripts/imagens.py
+      - name: As páginas de texto
+        run: node scripts/testar-paginas.mjs
       - name: O caminho do cliente
         run: node scripts/testar-caminhos.mjs
