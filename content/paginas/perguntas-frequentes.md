@@ -35,4 +35,4 @@ Não. O colchão das fotografias não está incluído e não o vendemos.
 
 ## Posso devolver?
 
-Se a peça não for personalizada, tem 14 dias, a contar da entrega, para desistir da compra sem dar qualquer justificação. Uma peça personalizada é feita só para si e não tem esse direito. Em qualquer caso, se a peça tiver um defeito, a garantia aplica-se. [Ler os termos e condições](/termos-e-condicoes/).
+Se a peça não for personalizada, tem 14 dias, a contar da entrega, para desistir da compra. Uma peça personalizada é feita só para si e não tem esse direito. Em qualquer caso, se a peça tiver um defeito, a garantia aplica-se. [Ler os termos e condições](/termos-e-condicoes/).

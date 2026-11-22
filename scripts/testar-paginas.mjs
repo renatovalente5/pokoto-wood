@@ -124,4 +124,19 @@ teste('um parágrafo que é só um marcador fica num <p> (a identificação, o e
   }
 });
 
+/* (22 nov 2026, o Renato) A livre resolução diz o prazo e onde estão as condições, sem empurrar o cliente
+   para desistir: nada de «sem dar justificação», «sem indicar o motivo», «basta dizer-nos» nem «veja como».
+   O «sem demora injustificada» (o dever de quem devolve) é legítimo. */
+teste('a desistência sem frases que empurram o cliente para desistir (desistir, termos e perguntas frequentes)', () => {
+  const r = construir(conteudo('desistencia'));
+  assert.equal(r.codigo, 0, `não construiu\n${r.texto}`);
+  for (const rel of ['desistir', 'termos-e-condicoes', 'perguntas-frequentes']) {
+    const html = fs.readFileSync(path.join(r.saida, rel, 'index.html'), 'utf8');
+    const main = html.slice(html.indexOf('<main'), html.indexOf('</main>'));
+    assert.match(main, /14 dias/, `${rel}: sem os 14 dias`);
+    assert.doesNotMatch(main, /(?<!in)justifica|motivo|basta|vê como|veja como/i, `${rel}: uma frase que empurra para desistir`);
+  }
+  assert.match(fs.readFileSync(path.join(r.saida, 'termos-e-condicoes/index.html'), 'utf8'), /Para desistir, diga-nos pelo WhatsApp, por email/);
+});
+
 console.log(process.exitCode ? '\nHá testes a falhar.' : `\n${certos} ${certos === 1 ? 'teste passou' : 'testes passaram'}.`);

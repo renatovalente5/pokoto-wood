@@ -1,6 +1,6 @@
 titulo: Termos e condições
 descricao: As condições das encomendas feitas na Pokóto Wood: quem vende, preços, portes, como se encomenda pelo WhatsApp, prazos, desistência e garantia.
-atualizado: 2026-11-08
+atualizado: 2026-11-22
 ---
 ## Quem vende
 
@@ -59,7 +59,7 @@ A personalização (o nome, uma frase ou um desenho) está incluída no preço. 
 
 ## Direito de livre resolução (desistir da compra)
 
-Se a peça **não for personalizada**, tem 14 dias a contar do dia em que a recebe para desistir da compra, sem ter de dar qualquer justificação (Decreto-Lei n.º 24/2014). Basta dizer-nos, por qualquer meio, que desiste — pelo WhatsApp, por email ou usando a página [Desistir de uma compra](/desistir/), onde está também o modelo de formulário.
+Se a peça **não for personalizada**, tem 14 dias a contar do dia em que a recebe para desistir da compra (Decreto-Lei n.º 24/2014). Para desistir, diga-nos pelo WhatsApp, por email ou usando a página [Desistir de uma compra](/desistir/), onde está também o modelo de formulário.
 
 Devolvemos tudo o que pagou, incluindo os portes de envio de valor mais baixo, no prazo de 14 dias a contar da comunicação, pelo mesmo meio de pagamento que usou. Podemos esperar pela peça (ou pela prova de que a enviou) antes de reembolsar. A peça deve ser devolvida no prazo de 14 dias a contar da comunicação, sem uso que vá além do necessário para a verificar. Os custos da devolução ficam a seu cargo; como as peças são volumosas, o custo estimado é o mesmo dos portes de envio indicados para cada artigo. Pode também entregá-la na nossa oficina.
 
