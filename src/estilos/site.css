@@ -45,6 +45,15 @@
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--topo-h) + 12px); }
 body { margin: 0; font-family: var(--letra-texto); font-size: 1rem; line-height: 1.6; color: var(--tinta); background: var(--papel); -webkit-font-smoothing: antialiased; }
+
+/* A página acaba na última linha do rodapé: nada de faixa nem espaço vazio por baixo dele. Nas páginas curtas o
+   rodapé fica no fundo do ecrã e o espaço que sobra fica dentro da página. */
+body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+body > main { flex: 1 0 auto; }
+/* Em flex, a margem do último parágrafo das páginas de texto já não se junta à de cima do rodapé (que é maior):
+   fica sem ela, para o espaço antes do rodapé ser o mesmo. */
+body > main > .texto-pagina:last-child > :last-child > :last-child,
+body > main > .texto-pagina:last-child > :last-child > :last-child > li:last-child { margin-bottom: 0; }
 img, picture, video, svg { display: block; max-width: 100%; }
 img { height: auto; }
 h1, h2, h3, h4 { font-family: var(--letra-titulos); font-weight: 500; line-height: 1.15; margin: 0 0 .5em; color: var(--tinta); }
