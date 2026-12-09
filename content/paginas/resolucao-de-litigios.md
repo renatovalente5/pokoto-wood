@@ -1,6 +1,6 @@
 titulo: Resolução de litígios
 descricao: Como reclamar e a que entidades de resolução alternativa de litígios de consumo pode recorrer.
-atualizado: 2026-10-16
+atualizado: 2026-12-09
 ---
 ## Fale primeiro connosco
 
@@ -21,7 +21,7 @@ Em caso de litígio de consumo, pode recorrer a uma entidade de resolução alte
 - **CACRC**, Centro de Arbitragem de Conflitos de Consumo da Região de Coimbra: [cacrc.pt](https://cacrc.pt/)
 - **CIMAAL**, Centro de Informação, Mediação e Arbitragem do Algarve: [consumoalgarve.pt](https://www.consumoalgarve.pt/)
 - **CACC RAM**, Centro de Arbitragem de Conflitos de Consumo da Região Autónoma da Madeira: [madeira.gov.pt/cacc](https://www.madeira.gov.pt/cacc)
-- **CIMARA**, Centro de Informação, Mediação e Arbitragem de Consumo da Região Açores: [ocimara.pt](https://ocimara.pt/)
+- **CIMARA**, Centro de Informação, Mediação e Arbitragem de Consumo da Região Açores
 - **CAUAL**, Centro de Arbitragem da Universidade Autónoma de Lisboa: [arbitragem.autonoma.pt](https://arbitragem.autonoma.pt/)
 - **CNIACC**, Centro Nacional de Informação e Arbitragem de Conflitos de Consumo, onde não houver centro com competência: [cniacc.pt](https://www.cniacc.pt/pt/) · Faculdade de Direito da Universidade Nova de Lisboa, Campus de Campolide, 1099-032 Lisboa · 213 847 484 (Chamada para a rede fixa nacional) · [cniacc@fd.unl.pt](mailto:cniacc@fd.unl.pt)
 
