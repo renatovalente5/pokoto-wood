@@ -385,7 +385,7 @@ function resolverMarcadores(fonte, onde) {
        e o painel), os prazos, e as frases da Meta e do repositório público. */
     'privacidade.destinatarios': () => guardar(pecaLegal('privacidade-destinatarios', destinatariosComExtras()), true),
     'privacidade.prazos': () => guardar(pecaLegal('privacidade-prazos', `<ul>${[
-      'Pedidos de informação que não chegam a encomenda: 12 meses depois da última mensagem.',
+      'Pedidos de informação que não chegam a encomenda: enquanto fizerem falta para responder.',
       'Conversas e dados de uma encomenda: enquanto forem precisos para ela e para a garantia, até 3 anos depois da entrega.',
       PRAZOS_LEGAIS.encomendas.texto.replace('Encomendas e facturas', 'Faturas'),
       PRAZOS_LEGAIS.registosTecnicos.texto,
