@@ -15,6 +15,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { esc } from '../src/templates/util.mjs';
+import { conferirAssinatura } from '../src/assinatura-r-digital.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let certos = 0;
@@ -212,6 +213,7 @@ teste('uma categoria sem artigos no site sai dos menus, do rodapé, da loja e do
   assert.match(vazia, /<p class="loja__vazia">De momento não temos artigos aqui\. <a href="\/loja\/">Ver toda a loja<\/a><\/p>/);
   assert.ok(!vazia.includes('loja__conta') && !fs.readFileSync(path.join(r.saida, 'sitemap.xml'), 'utf8').includes(`/loja/${vazias[0]}/`), 'a categoria vazia conta artigos, ou está no mapa do site');
   assert.ok(!inicio.includes('rodape__assinatura') && !/<ul class="redes[^"]*"><\/ul>/.test(inicio) && !inicio.includes('redes--menu'), 'o rodapé ou o menu têm um sítio vazio');
+  assert.deepEqual(conferirAssinatura(inicio), []);
   assert.ok(!ler(r, `produtos/${UM}`).includes('class="relacionados"'), '«Os pequenos também adoram» sem nada');
   const como = ler(r, 'como-encomendar');
   assert.ok(/<h2[^>]*>Pagamento<\/h2>/.test(como) && !/<h2[^>]*>Levantamento<\/h2>/.test(como), 'o título do levantamento sem nada por baixo');

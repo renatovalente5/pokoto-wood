@@ -2,6 +2,7 @@
 import { esc, euros, numeroWhatsApp, precoDe } from './util.mjs';
 import { icones } from './icones.mjs';
 import { imagem, livroBotao } from './componentes.mjs';
+import { assinatura } from '../assinatura-r-digital.mjs';
 
 function logotipo(ctx, { alto = 64, classe = 'logo' } = {}) {
   const l = ctx.manifesto.logo;
@@ -133,6 +134,7 @@ function rodape(ctx) {
     <p>© ${ctx.hoje.slice(0, 4)} ${esc(ctx.site.marca)}</p>
     <p>Feito em ${esc(ctx.site.local.localidade)}, Portugal</p>
   </div>
+  ${assinatura()}
 </footer>`;
 }
 
