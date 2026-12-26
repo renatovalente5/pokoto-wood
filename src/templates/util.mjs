@@ -51,9 +51,15 @@ function idDoTitulo(t, ids) {
   ids.add(id);
   return id;
 }
-export function markdown(src, url = (u) => u) {
-  const ids = new Set();
-  const linhas = src.replace(/\r/g, '').split('\n');
+/** O texto sem as ligações para dentro do site que não vão dar a página nenhuma (um artigo que saiu): ficam lá só as
+    palavras. `existe` é o ctx.existe do gerador. */
+export const semLigacoesPartidas = (t, existe) => String(t ?? '')
+  .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (todo, palavras, destino) => (/^(https?:\/\/|mailto:|tel:|#)/.test(destino) || existe(destino) ? todo : palavras));
+/* `existe`: as ligações partidas deixam só as palavras (em cima). `ids`: os que a página já tem, para um título nunca repetir
+   um deles; `false`, os títulos não levam id. */
+export function markdown(src, url = (u) => u, { existe = null, ids: jaHa = [] } = {}) {
+  const ids = new Set(jaHa || []);
+  const linhas = (existe ? semLigacoesPartidas(src, existe) : String(src ?? '')).replace(/\r/g, '').split('\n');
   const out = [];
   let para = [];
   let lista = null;
@@ -74,7 +80,7 @@ export function markdown(src, url = (u) => u) {
     if (!t) { fecharPara(); fecharLista(); continue; }
     const h = t.match(/^(#{2,4})\s+(.*)$/);
     // cada título leva um id (o texto sem acentos), para se poder ligar a ele: /politica-de-privacidade/#opinioes
-    if (h) { fecharPara(); fecharLista(); out.push(`<h${h[1].length} id="${idDoTitulo(h[2], ids)}">${inline(h[2], url)}</h${h[1].length}>`); continue; }
+    if (h) { fecharPara(); fecharLista(); out.push(`<h${h[1].length}${jaHa ? ` id="${idDoTitulo(h[2], ids)}"` : ''}>${inline(h[2], url)}</h${h[1].length}>`); continue; }
     const li = t.match(/^(-|\d+\.)\s+(.*)$/);
     if (li) {
       fecharPara();

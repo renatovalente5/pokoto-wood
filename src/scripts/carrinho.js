@@ -80,6 +80,8 @@
     if (p.precoAnterior && p.promocaoAte && hoje > p.promocaoAte) return { atual: p.precoAnterior, anterior: null };
     return { atual: p.preco, anterior: null };
   }
+  // Os portes por escrito: 0 é grátis (o painel di-lo assim).
+  const portesDe = (c) => (c.portesPorConfirmar ? 'a confirmar' : c.portes === 0 ? 'Grátis' : euros(c.portes));
   const chaveLinha = (l) => [l.produto, [...(l.complementos || [])].sort().join('+'), (l.personalizacao || '').trim().toLowerCase()].join('|');
 
   function contas(cat, linhas, zona) {
@@ -155,7 +157,7 @@
 
   function totaisHtml(c, cat, zona) {
     const z = cat.zonas.find((x) => x.id === zona) || cat.zonas[0];
-    const portes = zona === 'levantamento' ? 'Grátis' : (c.portesPorConfirmar ? 'a confirmar' : euros(c.portes));
+    const portes = zona === 'levantamento' ? 'Grátis' : portesDe(c);
     const total = c.portesPorConfirmar && zona !== 'levantamento' ? `${euros(c.artigos)} + portes` : euros(c.total);
     const varios = zona !== 'levantamento' && c.unidades > 1 && cat.notaVarios ? `<span class="totais__nota">${esc(cat.notaVarios)}</span>` : '';
     return `<p><span>Artigos</span><span>${euros(c.artigos)}</span></p>
@@ -217,8 +219,7 @@
     $$('[data-preco-zona]', form).forEach((s) => {
       const z = s.dataset.precoZona;
       if (z === 'levantamento') { s.textContent = 'Grátis'; return; }
-      const cz = contas(cat, estado.linhas, z);
-      s.textContent = cz.portesPorConfirmar ? 'a confirmar' : euros(cz.portes);
+      s.textContent = portesDe(contas(cat, estado.linhas, z));
     });
     $('[data-totais]', form).innerHTML = totaisHtml(c, cat, estado.zona);
     const gravacao = $('[data-se-gravacao]', form);
@@ -312,9 +313,9 @@
     linhas.push(`Artigos: ${euros(c.artigos)}`);
     linhas.push(`Entrega: ${z.nome}`);
     if (estado.zona === 'levantamento') linhas.push('Portes: grátis');
-    else linhas.push(`Portes: ${c.portesPorConfirmar ? 'a confirmar' : euros(c.portes)}`);
+    else linhas.push(`Portes: ${portesDe(c).toLowerCase()}`);
     linhas.push(c.portesPorConfirmar && estado.zona !== 'levantamento' ? `*Total com IVA: ${euros(c.artigos)} + portes*` : `*Total com IVA: ${euros(c.total)}*`);
-    linhas.push(`Pagamento: ${PAGAMENTO}`);
+    linhas.push(`Pagamento: ${cat.pagamento}`);
     linhas.push('');
     linhas.push(`Nome: ${dados.nome}`);
     if (z.morada) linhas.push(`Morada: ${dados.morada}, ${dados.codigoPostal} ${dados.localidade}`);
@@ -326,8 +327,6 @@
     return linhas.join('\n');
   }
   const ORIGENS = { meta: 'Vi o vosso anúncio no Instagram/Facebook.', google: 'Encontrei-vos num anúncio do Google.' };
-  // As formas de pagamento, como em content/site.json › entrega.pagamento (a Célia, 8 out 2026).
-  const PAGAMENTO = 'MB WAY ou transferência bancária';
 
   /* ABRIR O WHATSAPP. No telemóvel, a própria página segue para o wa.me, que é uma ligação
      universal: abre logo a aplicação, e o separador fica no carrinho. No computador, um separador

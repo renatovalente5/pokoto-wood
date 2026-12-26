@@ -1,12 +1,19 @@
 // As páginas do site. Cada função devolve { caminho, titulo, descricao, conteudo, ... } e o
 // build.mjs veste-a com a moldura (layout.mjs).
-import { esc, euros, precoDe, dataPorExtenso, markdown, inline, textoSimples, numeroWhatsApp, moradaCompleta } from './util.mjs';
+import { esc, euros, precoDe, dataPorExtenso, markdown, inline, textoSimples, semLigacoesPartidas, numeroWhatsApp, moradaCompleta } from './util.mjs';
 import { icones, ilustracoes } from './icones.mjs';
 import { numeroPortugues, idadeTexto, NOTA_IDADE } from '../lib/regras.mjs';
 import { imagem, preco, cartaoProduto, migalhas, botaoSeta, desconto, promocaoAte, promocaoNota } from './componentes.mjs';
+import { categoriasComArtigos } from './layout.mjs';
 
 const produtosDe = (ctx, cat) => ctx.produtos.filter((p) => p.categoria === cat);
 const categoriaDe = (ctx, slug) => ctx.categorias.find((c) => c.slug === slug);
+/* Uma linha de texto do painel (como segue a peça, o pagamento): com o negrito e as ligações, menos as que já não vão dar a
+   página nenhuma. */
+const linhaDoPainel = (ctx, t) => inline(semLigacoesPartidas(t, ctx.existe), ctx.url);
+/* Os portes de uma zona, por escrito: por dizer no painel são «a confirmar», e 0 é grátis. */
+export const portesEmTexto = (v) => (!Number.isFinite(v) ? 'a confirmar' : v === 0 ? 'grátis' : euros(v));
+const numQuadro = (t) => (t === 'grátis' ? 'Grátis' : t);
 
 // ---------------------------------------------------------------- página inicial
 /* Sem «Para cada fase, uma peça» (os círculos das categorias), desde 10 out 2026, e sem «Em casa de
@@ -20,7 +27,7 @@ export function inicio(ctx) {
       <p class="etiqueta etiqueta--terracota">${esc(h.capa.etiqueta)}</p>
       <h1 class="capa__titulo"><span class="visualmente-escondido">${esc(ctx.site.marca)}: </span><span class="capa__l1">${esc(h.capa.tituloLinha1)}</span> <span class="capa__l2">${esc(h.capa.tituloLinha2)}</span></h1>
       <p class="capa__subtitulo">${esc(h.capa.texto)}</p>
-      ${botaoSeta(ctx.url(h.capa.ligacao || '/loja/'), h.capa.botao, { classe: 'botao botao--mel' })}
+      ${botaoSeta(ctx.url(ctx.existe(h.capa.ligacao) ? h.capa.ligacao : '/loja/'), h.capa.botao, { classe: 'botao botao--mel' })}
     </div>
     <div class="capa__foto">${imagem(ctx, h.capa.foto, { tamanhos: '(min-width: 900px) 55vw, 100vw', prioridade: true })}</div>
   </div>
@@ -94,7 +101,7 @@ export function inicio(ctx) {
       <h2 id="instagram-titulo" class="instagram__titulo">${esc(INSTAGRAM.titulo)}</h2>
       <p>${esc(INSTAGRAM.texto)}</p>
     </div>
-    <a class="botao botao--mel instagram__botao" href="https://www.instagram.com/${esc(ig)}/" target="_blank" rel="noopener">${icones.instagram}<span>${esc(INSTAGRAM.botao)}</span><span class="visualmente-escondido"> (abre o Instagram)</span></a>
+    <a class="botao botao--mel instagram__botao" href="https://www.instagram.com/${esc(ig)}/" target="_blank" rel="noopener">${icones.instagram}<span>Seguir @${esc(ig)}</span><span class="visualmente-escondido"> (abre o Instagram)</span></a>
   </div>
 </section>` : '';
 
@@ -144,7 +151,6 @@ const INSTAGRAM = {
   seguidores: 'mais de 50 mil seguidores', // 52 mil a 7 out 2026: arredondado para baixo, para continuar verdade
   titulo: 'As nossas peças em casa das famílias',
   texto: 'As opiniões de quem já tem, as gravações novas e as peças a sair da oficina.',
-  botao: 'Seguir @pokotowood',
 };
 
 export const AVISO_GRAVACAO = {
@@ -279,7 +285,7 @@ export function loja(ctx, cat = null) {
   const lista = c ? produtosDe(ctx, cat) : ctx.produtos;
   const caminho = c ? `/loja/${c.slug}/` : '/loja/';
   const m = migalhas(ctx, [{ nome: 'Início', caminho: '/' }, { nome: 'Loja', caminho: '/loja/' }, ...(c ? [{ nome: c.nome, caminho }] : [])]);
-  const chips = [{ slug: '', nome: 'Todos', icone: 'todos', n: ctx.produtos.length }, ...ctx.categorias.map((k) => ({ ...k, n: produtosDe(ctx, k.slug).length }))]
+  const chips = [{ slug: '', nome: 'Todos', icone: 'todos', n: ctx.produtos.length }, ...categoriasComArtigos(ctx).map((k) => ({ ...k, n: produtosDe(ctx, k.slug).length }))]
     .map((k) => {
       const href = ctx.url(k.slug ? `/loja/${k.slug}/` : '/loja/');
       const atual = (k.slug || null) === (cat || null);
@@ -289,16 +295,17 @@ export function loja(ctx, cat = null) {
   ${m.html}
   <header class="loja__topo">
     <h1 class="titulo-pagina">${esc(c ? c.titulo : 'Loja')}</h1>
-    ${c ? `<div class="loja__texto">${markdown(c.resumo, ctx.url)}</div>` : `<p>${esc(TEXTO_LOJA)}</p>`}
+    ${c ? `<div class="loja__texto">${markdown(c.resumo, ctx.url, { existe: ctx.existe, ids: ctx.idsDaMoldura() })}</div>` : `<p>${esc(TEXTO_LOJA)}</p>`}
   </header>
   <nav class="chips" aria-label="Categorias"><ul>${chips}</ul></nav>
-  <p class="loja__conta">${lista.length} ${lista.length === 1 ? 'artigo' : 'artigos'}</p>
+  ${lista.length ? `<p class="loja__conta">${lista.length} ${lista.length === 1 ? 'artigo' : 'artigos'}</p>
   <div class="grelha">
     ${lista.map((p) => cartaoProduto(ctx, p, { titulo: 'h2' })).join('\n')}
-  </div>
+  </div>` : `<p class="loja__vazia">De momento não temos artigos aqui.${c ? ` <a href="${ctx.url('/loja/')}">Ver toda a loja</a>` : ''}</p>`}
 </div>`;
   return {
     caminho,
+    indexar: lista.length > 0,
     titulo: c ? `${c.titulo}` : 'Loja — torres de aprendizagem, Pikler e mobiliário Montessori',
     descricao: c ? textoSimples(c.resumo).slice(0, 158) : 'Torres de aprendizagem, triângulo e arco Pikler, estantes e roupeiros Montessori em madeira, feitos à mão e personalizados sem custos.',
     jsonld: [m.ld, {
@@ -344,9 +351,14 @@ export function produto(ctx, p) {
   const form = p.vendaIsolada === false
     ? (() => {
       const hospedeiros = ctx.produtos.filter((x) => (x.complementos || []).some((k) => k.produto === p.slug));
+      /* Sem adivinhar se o nome é «o» ou «a»; e sem ninguém que a ofereça, a encomenda faz-se a falar. */
+      if (!hospedeiros.length) return `<div class="so-complemento">
+        <p>Esta peça só se vende com outra. Para a encomendar, fale connosco pelo WhatsApp:</p>
+        <div class="so-complemento__botoes"><a class="botao botao--whatsapp" href="${ctx.whatsapp(`Olá! Gostava de encomendar: ${p.nome}.`)}">${icones.whatsapp}Falar connosco</a></div>
+      </div>`;
       return `<div class="so-complemento">
-        <p>A ${esc((p.nomeCurto || p.nome).toLowerCase())} junta-se ao ${hospedeiros.map((x) => `<strong>${esc(x.nome)}</strong>`).join(' ou ao ')}. Escolha-a na página de um deles:</p>
-        <div class="so-complemento__botoes">${hospedeiros.map((x) => botaoSeta(ctx.url(`/produtos/${x.slug}/`) + `?com=${p.slug}`, `Juntar ao ${x.nomeCurto || x.nome}`, { classe: 'botao botao--mel' })).join('')}</div>
+        <p>Esta peça só se vende com outra: ${hospedeiros.map((x) => `<strong>${esc(x.nome)}</strong>`).join(' ou ')}. Junte-a na página ${hospedeiros.length === 1 ? 'dela' : 'de uma delas'}:</p>
+        <div class="so-complemento__botoes">${hospedeiros.map((x) => botaoSeta(ctx.url(`/produtos/${x.slug}/`) + `?com=${p.slug}`, x.nomeCurto || x.nome, { classe: 'botao botao--mel' })).join('')}</div>
       </div>`;
     })()
     : `<form class="comprar" data-comprar="${esc(p.slug)}" novalidate>
@@ -375,8 +387,9 @@ export function produto(ctx, p) {
     </form>
     <noscript><p><a class="botao botao--whatsapp" href="${ctx.whatsapp(`Olá! Gostava de encomendar: ${p.nome}.`)}">${icones.whatsapp}Encomendar pelo WhatsApp</a></p></noscript>`;
 
-  const envio = p.envio;
-  const linhaEnvio = (z) => (envio && Number.isFinite(envio[z.id]) ? euros(envio[z.id]) : 'a confirmar');
+  // os portes de uma peça que só se vende com outra são os dessa outra (o painel nem os pede)
+  const envio = p.vendaIsolada === false ? null : p.envio;
+  const linhaEnvio = (z) => portesEmTexto(envio?.[z.id]);
   const zonasEnvio = ctx.site.entrega.zonas.filter((z) => z.morada);
   /* A idade recomendada, à vista antes de encomendar, com a nota de que é indicativa. */
   const idade = idadeTexto(p.idade, p.idadeAte);
@@ -388,13 +401,13 @@ export function produto(ctx, p) {
     ${prazoCurto ? `<p class="entrega-caixa__linha">${icones.relogio}<span>${esc(prazoCurto)}</span></p>` : ''}
     ${envio ? `<p class="entrega-caixa__linha">${icones.camiao}<span><strong>Envio:</strong> ${zonasEnvio.map((z) => `${esc(z.curto)} <span data-envio-zona="${z.id}">${linhaEnvio(z)}</span>`).join(' · ')} · levantamento grátis na oficina</span></p>`
       : `<p class="entrega-caixa__linha">${icones.local}<span><strong>Levantamento grátis</strong> na nossa oficina, em ${esc(ctx.site.local.localidade)}.</span></p>`}
-    ${p.montagem ? `<p class="entrega-caixa__linha">${icones.caixa}<span>${inline(p.montagem, ctx.url)}</span></p>` : ''}
+    ${p.montagem ? `<p class="entrega-caixa__linha">${icones.caixa}<span>${linhaDoPainel(ctx, p.montagem)}</span></p>` : ''}
   </div>`;
 
   const medidas = p.medidas?.length ? `<table class="medidas"><tbody>${p.medidas.map((l) => `<tr><th scope="row">${esc(l.rotulo)}</th><td>${esc(l.valor)}</td></tr>`).join('')}</tbody></table>` : '';
   const quadroEnvio = envio ? `<table class="medidas"><thead><tr><th scope="col">Entrega</th><th scope="col">${esc(p.nomeCurto || p.nome)}</th>${complementos.map((k) => `<th scope="col">Com ${esc((k.p.nomeCurto || k.p.nome).toLowerCase())}</th>`).join('')}</tr></thead><tbody>
     <tr><th scope="row">Levantamento em ${esc(ctx.site.local.localidade)}</th><td>Grátis</td>${complementos.map(() => '<td>Grátis</td>').join('')}</tr>
-    ${zonasEnvio.map((z) => `<tr><th scope="row">${esc(z.curto)}</th><td>${linhaEnvio(z)}</td>${complementos.map((k) => `<td>${Number.isFinite(envio[z.id]) && Number.isFinite(k.envioExtra?.[z.id]) ? euros(envio[z.id] + k.envioExtra[z.id]) : 'a confirmar'}</td>`).join('')}</tr>`).join('')}
+    ${zonasEnvio.map((z) => `<tr><th scope="row">${esc(z.curto)}</th><td>${numQuadro(linhaEnvio(z))}</td>${complementos.map((k) => `<td>${numQuadro(portesEmTexto(Number.isFinite(envio[z.id]) && Number.isFinite(k.envioExtra?.[z.id]) ? envio[z.id] + k.envioExtra[z.id] : null))}</td>`).join('')}</tr>`).join('')}
   </tbody></table>` : '';
   const e = ctx.site.empresa;
   /* Quem fabrica (Regulamento (UE) 2023/988, art. 19.º): o fabricante da peça, quando o artigo o
@@ -418,7 +431,7 @@ export function produto(ctx, p) {
 
   const acordeoes = `<div class="acordeoes">
     ${medidas ? `<details><summary>${icones.regua}Medidas</summary><div class="acordeoes__corpo">${medidas}<p class="nota">Medidas aproximadas. Cada peça é feita à mão: pode haver pequenas diferenças de uma para outra.</p></div></details>` : ''}
-    ${pers.disponivel ? `<details><summary>${icones.gravar}Personalização</summary><div class="acordeoes__corpo"><p>${pers.obrigatoria ? 'O nome vai gravado na régua.' : 'Pode gravar o nome do seu filho, uma frase ou um desenho. A gravação está incluída no preço.'} Só tratamos da personalização depois da encomenda confirmada; a maquete vai para aprovação uns dias antes do envio, e só depois gravamos.</p><p><a href="${ctx.url('/personalizacao/')}">Como funciona a personalização</a></p></div></details>` : ''}
+    ${pers.disponivel ? `<details><summary>${icones.gravar}Personalização</summary><div class="acordeoes__corpo"><p>${pers.obrigatoria ? `O nome vai gravado na ${/r[ée]gua/i.test(p.nome) ? 'régua' : 'peça'}.` : 'Pode gravar o nome do seu filho, uma frase ou um desenho. A gravação está incluída no preço.'} Só tratamos da personalização depois da encomenda confirmada; a maquete vai para aprovação uns dias antes do envio, e só depois gravamos.</p><p><a href="${ctx.url('/personalizacao/')}">Como funciona a personalização</a></p></div></details>` : ''}
     ${/* Sem complementos, o quadro só repetia a linha do envio da caixa de cima; com eles, diz os portes
         de cada combinação e fica. */ ''}${envio && complementos.length ? `<details><summary>${icones.camiao}Envio e entrega</summary><div class="acordeoes__corpo">${quadroEnvio}<p><a href="${ctx.url('/como-encomendar/')}">Como encomendar e prazos</a></p></div></details>` : ''}
     <details><summary>${icones.escudo}Segurança e fabricante</summary><div class="acordeoes__corpo"><ul><li>Use sempre sob a supervisão de um adulto.</li><li>${/desmontad/i.test(p.montagem || '') ? 'Monte e use' : 'Use'} a peça numa superfície plana e estável${p.categoria === 'torres-de-aprendizagem' ? ', sempre encostada a uma bancada' : ''}.</li></ul><p class="nota">Fabricante: ${fabricante}.${p.referencia ? ` Referência: ${esc(p.referencia)}.` : ''}</p></div></details>
@@ -444,7 +457,7 @@ export function produto(ctx, p) {
       <h1 class="produto__nome">${esc(p.nome)}</h1>
       ${preco(ctx, p, { grande: true })}
       ${promocaoNota(ctx, p)}
-      <div class="produto__resumo">${markdown(p.descricao, ctx.url)}</div>
+      <div class="produto__resumo">${markdown(p.descricao, ctx.url, { existe: ctx.existe, ids: false })}</div>
       ${form}
       ${infoLegal}
       ${entrega}
@@ -452,10 +465,10 @@ export function produto(ctx, p) {
     </div>
   </div>
   ${blocoOpinioes}
-  <section class="relacionados" aria-labelledby="rel-titulo">
+  ${relacionados.length ? `<section class="relacionados" aria-labelledby="rel-titulo">
     <h2 id="rel-titulo" class="titulo-seccao">Os pequenos também adoram</h2>
     <div class="grelha">${relacionados.map((x) => cartaoProduto(ctx, x)).join('\n')}</div>
-  </section>
+  </section>` : ''}
 </div>`;
 
   const offer = {
@@ -476,16 +489,19 @@ export function produto(ctx, p) {
   offer.hasMerchantReturnPolicy = politicaDevolucao(ctx);
   // Sem portes definidos não vai a lista vazia: o Google lê-a como «shippingDetails em falta» na mesma.
   const zonasComPortes = envio ? zonasEnvio.filter((z) => Number.isFinite(envio[z.id])) : [];
+  const [, de, ate = de] = /(\d+)(?:\s*(?:a|ou|-|–)\s*(\d+))?\s+semanas?/i.exec(prazoCurto) ?? [];
+  const fabrico = de ? [Number(de) * 5, Number(ate) * 5] : null;
   if (zonasComPortes.length) {
     offer.shippingDetails = zonasComPortes.map((z) => ({
       '@type': 'OfferShippingDetails',
       shippingRate: { '@type': 'MonetaryAmount', value: envio[z.id].toFixed(2), currency: 'EUR' },
       /* Em dias úteis, de segunda a sexta (a convenção do schema.org): «fica pronta em 2 a 3 semanas,
-         a contar do pagamento» (site.json, entrega.prazo) são 10 a 15; a transportadora, pela Célia. */
+         a contar do pagamento» (site.json, entrega.prazo) são 10 a 15; a transportadora, pela Célia. Um
+         prazo escrito de outra maneira, de que não se tira o número, fica por dizer. */
       deliveryTime: {
         '@type': 'ShippingDeliveryTime',
         businessDays: { '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].map((d) => `https://schema.org/${d}`) },
-        handlingTime: { '@type': 'QuantitativeValue', minValue: 10, maxValue: 15, unitCode: 'DAY' },
+        ...(fabrico ? { handlingTime: { '@type': 'QuantitativeValue', minValue: fabrico[0], maxValue: fabrico[1], unitCode: 'DAY' } } : {}),
         ...(TRANSPORTE[z.id] ? { transitTime: { '@type': 'QuantitativeValue', minValue: TRANSPORTE[z.id][0], maxValue: TRANSPORTE[z.id][1], unitCode: 'DAY' } } : {}),
       },
       shippingDestination: z.id === 'espanha'
@@ -570,7 +586,7 @@ export function carrinho(ctx) {
           <p class="seguir__titulo">O que acontece a seguir</p>
           <ol>
             <li>Respondemos pelo WhatsApp com o resumo da encomenda: artigos, total com IVA, portes, prazo e pagamento. A encomenda fica feita quando o confirmar por mensagem; depois enviamos-lhe a confirmação por email.</li>
-            <li>Pagamento por MB WAY ou transferência bancária, na totalidade: enviamos-lhe os dados depois de confirmar.</li>
+            <li>${ctx.pagamentoCurto ? `Pagamento por ${esc(ctx.pagamentoCurto)}, na totalidade: enviamos-lhe os dados depois de confirmar.` : ctx.site.entrega.pagamento ? linhaDoPainel(ctx, ctx.site.entrega.pagamento) : ctx.marcador('as formas de pagamento')}</li>
             <li data-se-gravacao hidden><strong>Uns dias antes do envio, mandamos a maquete da gravação para aprovar: só gravamos depois do seu «sim».</strong></li>
           </ol>
           <p class="seguir__desistir">As peças com gravação são feitas para si e não têm os 14 dias para desistir; as outras têm.</p>
@@ -680,6 +696,7 @@ export function escreverOpiniao(ctx) {
   return { caminho: '/opinioes/escrever/', titulo: 'Deixar a sua opinião', descricao: `Deixe a sua opinião sobre a peça que comprou na ${ctx.site.marca}.`, indexar: false, jsonld: [m.ld], conteudo };
 }
 
+const juntarComE = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} e ${l.at(-1)}`);
 export function contactos(ctx) {
   const c = ctx.site.contactos;
   const m = migalhas(ctx, [{ nome: 'Início', caminho: '/' }, { nome: 'Contactos', caminho: '/contactos/' }]);
@@ -692,15 +709,15 @@ export function contactos(ctx) {
   if (tel) cartoes.push(`<li>${icones.telefone}<h2>Telefone</h2><p><a href="tel:+351${tel}">${esc(ctx.numeroLegivel(tel))}</a></p><p class="nota">${esc(ctx.custoChamada(tel))}</p></li>`);
   if (c.email) cartoes.push(`<li>${icones.email}<h2>Email</h2><p><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></p></li>`);
   if (c.instagram) cartoes.push(`<li>${icones.instagram}<h2>Instagram</h2><p><a href="https://www.instagram.com/${esc(c.instagram)}/" target="_blank" rel="noopener">@${esc(c.instagram)}</a></p></li>`);
-  if (c.facebook) cartoes.push(`<li>${icones.facebook}<h2>Facebook</h2><p><a href="https://www.facebook.com/${esc(c.facebook)}" target="_blank" rel="noopener">Pokóto Wood</a></p></li>`);
+  if (c.facebook) cartoes.push(`<li>${icones.facebook}<h2>Facebook</h2><p><a href="https://www.facebook.com/${esc(c.facebook)}" target="_blank" rel="noopener">${esc(ctx.site.marca)}</a></p></li>`);
   cartoes.push(`<li>${icones.local}<h2>Oficina</h2><p>${esc(ctx.site.local.localidade)}, distrito de ${esc(ctx.site.local.distrito)}</p><p class="nota">Levantamentos e visitas com marcação prévia.</p></li>`);
   const conteudo = `<div class="contentor texto-pagina texto-pagina--largo">
   ${m.html}
   <h1 class="titulo-pagina">Contactos</h1>
-  <p class="texto__intro">Encomendas, dúvidas sobre medidas ou uma ideia de personalização: fale connosco. Respondemos pelo WhatsApp, por email ou pelas redes sociais.</p>
+  <p class="texto__intro">Encomendas, dúvidas sobre medidas ou uma ideia de personalização: fale connosco. Respondemos pelo WhatsApp${c.instagram || c.facebook ? ', por email ou pelas redes sociais' : ' ou por email'}.</p>
   <ul class="contactos">${cartoes.join('')}</ul>
 </div>`;
-  return { caminho: '/contactos/', titulo: 'Contactos', descricao: `Fale com a ${ctx.site.marca}: WhatsApp, ${tel ? 'telefone, ' : ''}email, Instagram e Facebook. Oficina em ${ctx.site.local.localidade}.`, jsonld: [m.ld, organizacao(ctx)], conteudo };
+  return { caminho: '/contactos/', titulo: 'Contactos', descricao: `Fale com a ${ctx.site.marca}: ${juntarComE(['WhatsApp', tel && 'telefone', 'email', c.instagram && 'Instagram', c.facebook && 'Facebook'].filter(Boolean))}. Oficina em ${ctx.site.local.localidade}.`, jsonld: [m.ld, organizacao(ctx)], conteudo };
 }
 
 export function erro404(ctx) {

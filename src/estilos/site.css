@@ -446,6 +446,7 @@ html:has(dialog[open]) { overflow: hidden; }
 .rodape__grelha { max-width: var(--largura); margin-inline: auto; display: grid; gap: 32px; }
 .logo--rodape { height: 96px; }
 .rodape__assinatura { font-family: var(--letra-titulos); font-size: clamp(1.4rem, 2.6vw, 1.75rem); line-height: 1.25; color: var(--terracota); margin: 18px 0 20px; max-width: 18ch; }
+.rodape__marca > a + .redes { margin-top: 18px; } /* sem a frase entre os dois */
 .rodape__coluna h2 { font-family: var(--letra-titulos); font-size: 1.15rem; color: var(--terracota); margin-bottom: .7em; }
 .rodape__coluna ul { list-style: none; }
 .rodape__coluna a { display: inline-block; padding: 6px 0; color: var(--tinta); text-decoration: none; font-size: .95rem; }
@@ -496,6 +497,7 @@ html:has(dialog[open]) { overflow: hidden; }
 .chip[aria-current] .icone { color: var(--mel); }
 .chip[aria-current] .chip__n { background: rgba(255, 255, 255, .18); color: var(--papel); }
 .loja__conta { color: var(--tinta-2); font-size: .9rem; margin: 18px 0 18px; padding-top: 18px; border-top: 1px solid var(--linha); }
+.loja__vazia { margin: 28px 0 0; padding: 36px; text-align: center; background: var(--creme); border-radius: var(--raio); }
 
 /* ------------------------------------------------------------------ ficha de artigo */
 .produto__grelha { display: grid; gap: 28px; margin-top: 12px; }

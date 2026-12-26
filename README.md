@@ -63,3 +63,12 @@ fora do git.
 - Toda a ligação interna, imagem e cartão de partilha tem de existir; nenhuma página sai com
   `undefined`, `NaN` ou `{{`.
 - O preço de uma promoção acaba sozinho na data de fim (no site e no carrinho, com a mesma regra).
+- **O que se escreve ou se esconde no painel nunca pára a publicação por isso** (26 dez 2026): uma ligação para
+  um artigo que saiu do site, ou para uma categoria que ficou sem artigos (numa descrição, no «Como segue», numa
+  categoria, no aviso do topo, no botão da capa, na entrega e no IVA), deixa só as palavras; um `{{` que venha
+  desses textos ou de uma opinião não conta como resto. Uma categoria sem artigos sai dos menus, do rodapé, da
+  loja e do Google; a página dela diz que de momento não há artigos. Nas páginas de texto, que são do Renato, um
+  endereço que nunca existiu continua a parar.
+- Os portes de uma zona por dizer são «a confirmar», e 0 é grátis. O pagamento do carrinho e da mensagem é o de
+  `entrega.pagamento`: a frase curta («MB WAY ou transferência bancária») vale enquanto esse texto for o de
+  origem (`PAGAMENTO`, em `scripts/build.mjs`); mudado no painel, vai o texto novo por inteiro.

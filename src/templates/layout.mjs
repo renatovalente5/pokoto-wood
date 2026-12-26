@@ -14,12 +14,15 @@ function aviso(ctx) {
   const a = ctx.site.aviso || {};
   if (!a.texto || (a.ate && ctx.hoje > a.ate)) return '';
   const texto = esc(a.texto);
-  const corpo = a.ligacao ? `<a href="${ctx.url(a.ligacao)}">${texto}</a>` : texto;
+  // a ligação para um artigo que entretanto saiu do site cai, e fica o texto
+  const corpo = a.ligacao && ctx.existe(a.ligacao) ? `<a href="${ctx.url(a.ligacao)}">${texto}</a>` : texto;
   // data-ate: o site.js esconde o aviso no dia seguinte, mesmo que ninguém publique nada
   return `<div class="aviso"${a.ate ? ` data-ate="${esc(a.ate)}"` : ''}><p>${corpo}</p></div>`;
 }
 
 const quantosArtigos = (n) => (n === 1 ? '1 artigo' : `${n} artigos`);
+/* As categorias que se mostram: as que têm artigos no site (uma vazia sai dos menus, do rodapé e da loja). */
+export const categoriasComArtigos = (ctx) => ctx.categorias.filter((c) => ctx.produtos.some((p) => p.categoria === c.slug));
 
 /* O MENU DO COMPUTADOR (a partir de 1180 px; abaixo, o botão do canto abre o do telemóvel). A
    arrumação do menu do telemóvel (opção 2, 12 out 2026): «Loja» abre um painel com as categorias e
@@ -37,7 +40,7 @@ function navegacao(ctx, caminho) {
       ? `<span class="nav__preco nav__preco--promocao"><b>${euros(v.atual)}</b> <s><span class="visualmente-escondido">em vez de </span>${euros(v.anterior)}</s></span>`
       : `<span class="nav__preco"><b>${euros(v.atual)}</b></span>`;
   };
-  const colunas = ctx.categorias.map((c) => {
+  const colunas = categoriasComArtigos(ctx).map((c) => {
     const lista = ctx.produtos.filter((p) => p.categoria === c.slug);
     return `<li class="nav__coluna">
           <a class="nav__categoria" href="${ctx.url(`/loja/${c.slug}/`)}"${atual(`/loja/${c.slug}/`)}><span class="nav__mini">${imagem(ctx, c.foto, { tamanhos: '56px', alt: '' })}</span><span class="nav__cat"><span class="nav__cat-nome">${esc(c.nomeMenu || c.nome)}</span><span class="nav__conta">${quantosArtigos(lista.length)}</span></span></a>
@@ -84,7 +87,7 @@ function redes(ctx, classe = 'redes', { whatsapp = true } = {}) {
   if (c.instagram) r.push(`<a href="https://www.instagram.com/${esc(c.instagram)}/" target="_blank" rel="noopener">${icones.instagram}<span class="visualmente-escondido">Instagram</span></a>`);
   if (c.facebook) r.push(`<a href="https://www.facebook.com/${esc(c.facebook)}" target="_blank" rel="noopener">${icones.facebook}<span class="visualmente-escondido">Facebook</span></a>`);
   if (c.whatsapp && whatsapp) r.push(`<a href="https://wa.me/${numeroWhatsApp(c.whatsapp)}" target="_blank" rel="noopener">${icones.whatsapp}<span class="visualmente-escondido">WhatsApp</span></a>`);
-  return `<ul class="${classe}">${r.map((x) => `<li>${x}</li>`).join('')}</ul>`;
+  return r.length ? `<ul class="${classe}">${r.map((x) => `<li>${x}</li>`).join('')}</ul>` : '';
 }
 
 function rodape(ctx) {
@@ -92,14 +95,14 @@ function rodape(ctx) {
   <div class="rodape__grelha">
     <div class="rodape__marca">
       <a href="${ctx.url('/')}">${logotipo(ctx, { alto: 96, classe: 'logo logo--rodape' })}</a>
-      <p class="rodape__assinatura">${esc(ctx.site.assinatura)}</p>
+      ${ctx.site.assinatura ? `<p class="rodape__assinatura">${esc(ctx.site.assinatura)}</p>` : ''}
       ${redes(ctx, 'redes redes--rodape')}
     </div>
     <div class="rodape__coluna">
       <h2>Loja</h2>
       <ul>
         <li><a href="${ctx.url('/loja/')}">Todos os artigos</a></li>
-        ${ctx.categorias.map((c) => `<li><a href="${ctx.url(`/loja/${c.slug}/`)}">${esc(c.nome)}</a></li>`).join('')}
+        ${categoriasComArtigos(ctx).map((c) => `<li><a href="${ctx.url(`/loja/${c.slug}/`)}">${esc(c.nome)}</a></li>`).join('')}
       </ul>
     </div>
     <div class="rodape__coluna">
@@ -154,7 +157,7 @@ function gavetaCarrinho(ctx) {
    o telemóvel dá ao menu (site.css). */
 function menuMovel(ctx) {
   const linha = (href, conteudo) => `<li><a class="menu__linha" href="${href}">${conteudo}${icones.direita}</a></li>`;
-  const cats = ctx.categorias.map((c) => linha(ctx.url(`/loja/${c.slug}/`),
+  const cats = categoriasComArtigos(ctx).map((c) => linha(ctx.url(`/loja/${c.slug}/`),
     `<span class="menu__mini">${imagem(ctx, c.foto, { tamanhos: '56px', alt: '' })}</span><span class="menu__texto"><span class="menu__nome">${esc(c.nome)}</span><span class="menu__conta">${quantosArtigos(ctx.produtos.filter((p) => p.categoria === c.slug).length)}</span></span>`)).join('');
   const c = ctx.site.contactos;
   const levantamento = (ctx.site.entrega?.zonas || []).some((z) => z.id === 'levantamento');

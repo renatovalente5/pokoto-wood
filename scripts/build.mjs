@@ -17,7 +17,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { esc, euros, hojeEmLisboa, markdown, numeroWhatsApp, numeroLegivel, custoChamada, precoDe, moradaCompleta } from '../src/templates/util.mjs';
+import { esc, hojeEmLisboa, markdown, semLigacoesPartidas, numeroWhatsApp, numeroLegivel, custoChamada, precoDe, moradaCompleta } from '../src/templates/util.mjs';
 import { pagina } from '../src/templates/layout.mjs';
 import * as R from '../src/lib/regras.mjs';
 import * as paginas from '../src/templates/paginas.mjs';
@@ -259,6 +259,16 @@ async function lerOpinioes() {
 const opinioes = await lerOpinioes();
 
 // ---------------------------------------------------------------- contexto dos modelos
+/* As páginas que o site vai ter: uma ligação escrita no painel para outra (um artigo que saiu do site, uma categoria que
+   ficou sem artigos, um endereço que nunca houve) deixa só as palavras, em vez de parar a publicação por uma ligação
+   partida. */
+const ficheirosDePagina = fs.readdirSync(path.join(CONTEUDO, 'paginas')).filter((x) => x.endsWith('.md'));
+const comArtigos = categorias.filter((c) => produtos.some((p) => p.categoria === c.slug));
+const caminhos = new Set(['/', '/loja/', '/carrinho/', '/contactos/', '/opinioes/', '/opinioes/escrever/', ...comArtigos.map((c) => `/loja/${c.slug}/`), ...produtos.map((p) => `/produtos/${p.slug}/`), ...ficheirosDePagina.map((f) => `/${f.slice(0, -3)}/`)]);
+/* O pagamento em poucas palavras, para o carrinho e a mensagem da encomenda. É o que o texto do painel («Entrega e
+   pagamento») diz hoje; mudado lá, vale o texto novo, por inteiro. */
+const PAGAMENTO = { texto: 'O pagamento é feito na totalidade no ato da encomenda, por MB WAY ou transferência bancária. Quando confirmarmos a encomenda, enviamos os dados para o pagamento pelo WhatsApp.', curto: 'MB WAY ou transferência bancária' };
+let idsDaMoldura = null;
 const numero = numeroWhatsApp(site.contactos.whatsapp);
 const ctx = {
   site, inicio, categorias, produtos, fotos, manifesto, hoje, producao, ficheiros, opinioes, painel: PAINEL,
@@ -272,6 +282,10 @@ const ctx = {
   url: (c) => (/^https?:|^mailto:|^tel:|^#/.test(c) ? c : `${base}${c}`),
   asset: (rel) => `${base}/assets/${rel}`,
   absoluto: (c) => `${ORIGEM}${base}${c}`,
+  existe: (c) => { const u = String(c || '').split(/[?#]/)[0]; return Boolean(u) && caminhos.has(u.endsWith('/') ? u : `${u}/`); },
+  pagamentoCurto: String(site.entrega.pagamento || '').trim() === PAGAMENTO.texto ? PAGAMENTO.curto : '',
+  // os ids que a moldura já tem em todas as páginas: um título escrito em Markdown nunca repete um deles
+  idsDaMoldura: () => (idsDaMoldura ??= [...pagina(ctx, { caminho: '/', titulo: '', descricao: '', conteudo: '' }).matchAll(/\sid="([^"]+)"/g)].map((m) => m[1])),
   // sem número ainda: o wa.me sem número abre o WhatsApp a pedir o contacto (dá para ensaiar)
   whatsapp: (texto) => `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`,
   numeroLegivel, custoChamada,
@@ -280,13 +294,16 @@ const ctx = {
 
 
 // ---------------------------------------------------------------- catálogo do carrinho
+/* Um texto do painel para o carrinho e a mensagem do WhatsApp, que não sabem Markdown: só as palavras, numa linha. */
+const textoCorrido = (t) => String(t || '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/\*\*?([^*]+)\*\*?/g, '$1').replace(/\s+/g, ' ').trim();
 const fotoPequena = (f) => { const m = manifesto.fotos[f]; const w = m.larguras.find((x) => x >= 360) || m.larguras[0]; return ctx.asset(`img/${f}-${m.resumo}-${w}.webp`); };
 const catalogo = {
   v: 1,
   marca: site.marca,
   whatsapp: numero,
   zonas: site.entrega.zonas,
-  notaVarios: site.entrega.notaVariosArtigos,
+  notaVarios: textoCorrido(site.entrega.notaVariosArtigos),
+  pagamento: ctx.pagamentoCurto || textoCorrido(site.entrega.pagamento),
   carrinho: ctx.url('/carrinho/'),
   produtos: Object.fromEntries(produtos.map((p) => [p.slug, {
     nome: p.nome, nomeCurto: p.nomeCurto || p.nome, url: ctx.url(`/produtos/${p.slug}/`), foto: fotoPequena(p.fotos[0]),
@@ -305,12 +322,12 @@ function tabelaPortes() {
   const linhas = [];
   for (const p of produtos) {
     if (p.vendaIsolada === false) continue;
-    const celula = (v) => (Number.isFinite(v) ? euros(v) : 'a confirmar');
+    const celula = (v) => { const t = paginas.portesEmTexto(v); return t === 'grátis' ? 'Grátis' : t; };
     linhas.push(`<tr role="row"><th scope="row" role="rowheader"><a href="${ctx.url(`/produtos/${p.slug}/`)}">${esc(p.nome)}</a></th>${zonas.map((z) => `<td role="cell">${celula(p.envio?.[z.id])}</td>`).join('')}</tr>`);
     for (const k of p.complementos || []) {
       const c = produtos.find((x) => x.slug === k.produto);
       if (!c) continue;
-      linhas.push(`<tr class="quadro__sub" role="row"><th scope="row" role="rowheader">${esc(p.nomeCurto || p.nome)} + ${esc((c.nomeCurto || c.nome).toLowerCase())}</th>${zonas.map((z) => `<td role="cell">${Number.isFinite(p.envio?.[z.id]) && Number.isFinite(k.envioExtra?.[z.id]) ? euros(p.envio[z.id] + k.envioExtra[z.id]) : 'a confirmar'}</td>`).join('')}</tr>`);
+      linhas.push(`<tr class="quadro__sub" role="row"><th scope="row" role="rowheader">${esc(p.nomeCurto || p.nome)} + ${esc((c.nomeCurto || c.nome).toLowerCase())}</th>${zonas.map((z) => `<td role="cell">${celula(Number.isFinite(p.envio?.[z.id]) && Number.isFinite(k.envioExtra?.[z.id]) ? p.envio[z.id] + k.envioExtra[z.id] : null)}</td>`).join('')}</tr>`);
     }
   }
   return `<div class="quadro quadro--portes"><table role="table"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Artigo</th>${zonas.map((z) => `<th scope="col" role="columnheader">${esc(z.curto)}</th>`).join('')}</tr></thead><tbody role="rowgroup">${linhas.join('')}</tbody></table></div><p class="nota">O levantamento na nossa oficina, em ${esc(site.local.localidade)}, não tem custos.</p>`;
@@ -365,17 +382,19 @@ function resolverMarcadores(fonte, onde) {
      «{{empresa.identificacao}}» saía sem <p> e colava-se ao seguinte). */
   const tokens = [];
   const guardar = (html, bloco = false) => { tokens.push({ html, bloco }); return `\u0000${tokens.length - 1}\u0000`; };
+  /* O que é da loja entra tal e qual, e é o markdown da página que o escapa (escapado aqui também, um «&» saía «&amp;»). */
+  const daLoja = (t) => semLigacoesPartidas(t, ctx.existe);
   const valores = {
-    marca: () => esc(site.marca),
-    localidade: () => esc(site.local.localidade),
+    marca: () => site.marca,
+    localidade: () => site.local.localidade,
     email: () => (c.email ? guardar(`<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`) : guardar(ctx.marcador('o email'))),
     whatsapp: () => (c.whatsapp ? guardar(`WhatsApp <a href="https://wa.me/${numero}">${esc(numeroLegivel(c.whatsapp))}</a> (${esc(custoChamada(c.whatsapp))})`) : guardar(`WhatsApp ${ctx.marcador('o número')}`)),
     'empresa.identificacao': () => guardar(identificacao()),
-    'empresa.iva': () => (site.empresa.iva ? esc(site.empresa.iva) : guardar(ctx.marcador('IVA incluído à taxa legal, ou «isento de IVA ao abrigo do art. 53.º do CIVA»'))),
-    prazo: () => (site.entrega.prazo ? esc(site.entrega.prazo) : guardar(ctx.marcador('quanto tempo leva a fazer e a entregar uma peça'))),
-    pagamento: () => (site.entrega.pagamento ? esc(site.entrega.pagamento) : guardar(ctx.marcador('as formas de pagamento (MB WAY, transferência, no levantamento…)'))),
-    levantamento: () => esc(site.entrega.levantamento || ''),
-    notaVariosArtigos: () => esc(site.entrega.notaVariosArtigos || ''),
+    'empresa.iva': () => (site.empresa.iva ? daLoja(site.empresa.iva) : guardar(ctx.marcador('IVA incluído à taxa legal, ou «isento de IVA ao abrigo do art. 53.º do CIVA»'))),
+    prazo: () => (site.entrega.prazo ? daLoja(site.entrega.prazo) : guardar(ctx.marcador('quanto tempo leva a fazer e a entregar uma peça'))),
+    pagamento: () => (site.entrega.pagamento ? daLoja(site.entrega.pagamento) : guardar(ctx.marcador('as formas de pagamento (MB WAY, transferência, no levantamento…)'))),
+    levantamento: () => daLoja(site.entrega.levantamento),
+    notaVariosArtigos: () => daLoja(site.entrega.notaVariosArtigos),
     tabelaPortes: () => guardar(tabelaPortes(), true),
     avisoGravacao: () => guardar(paginas.avisoGravacao(ctx, { exemplos: false }), true),
     botoesDesistencia: () => guardar(botoesDesistencia(), true),
@@ -400,6 +419,11 @@ function resolverMarcadores(fonte, onde) {
   return { texto, tokens };
 }
 
+/* Nas páginas de texto, que são do Renato, a ligação para um artigo ou uma categoria que saiu do site também deixa só as
+   palavras; um endereço que nunca existiu continua a parar a construção. */
+const doConteudo = new Set([...categorias.map((c) => `/loja/${c.slug}/`), ...Object.keys(neutro.artigos).map((slug) => `/produtos/${slug}/`)]);
+const existeNaPagina = (u) => ctx.existe(u) || !doConteudo.has(u.split(/[?#]/)[0]);
+
 function paginaMarkdown(ficheiro) {
   const fonte = fs.readFileSync(path.join(CONTEUDO, 'paginas', ficheiro), 'utf8');
   const [cabeca, ...corpo] = fonte.split(/\n---\n/);
@@ -407,11 +431,13 @@ function paginaMarkdown(ficheiro) {
   const { texto, tokens } = resolverMarcadores(corpo.join('\n---\n'), `Páginas › ${ficheiro}`);
   // um marcador de bloco sozinho num parágrafo (tabela, aviso, botões, figura…) sai do <p> que o Markdown lhe
   // põe; um de texto («{{empresa.identificacao}}») fica no <p>, a não ser que venha vazio (não deixa um <p> vazio)
-  let html = markdown(texto, ctx.url).replace(/<p>\u0000(\d+)\u0000<\/p>/g, (todo, i) => {
+  let html = markdown(texto, ctx.url, { existe: existeNaPagina, ids: ctx.idsDaMoldura() }).replace(/<p>\u0000(\d+)\u0000<\/p>/g, (todo, i) => {
     const t = tokens[Number(i)];
     return t.bloco || !t.html.trim() ? t.html : todo;
   });
   html = html.replace(/\u0000(\d+)\u0000/g, (_, i) => tokens[Number(i)].html);
+  // um título sem nada por baixo (o «Levantamento», quando o painel o deixa vazio) não aparece
+  html = html.replace(/<h2[^>]*>(?:(?!<\/h2>)[\s\S])*<\/h2>\s*(?=<h2[ >]|$)/g, '');
   const slug = ficheiro.replace(/\.md$/, '');
   if (meta.foto && !fotoExiste(meta.foto)) erros.push(`Páginas › ${ficheiro}: a fotografia «${meta.foto}» não existe`);
   // «indexar: não» no cabeçalho tira a página do Google (noindex e fora do sitemap); continua no site
@@ -429,7 +455,7 @@ saidas.push(paginas.carrinho(ctx));
 saidas.push(paginas.contactos(ctx));
 saidas.push(paginas.opinioes(ctx));
 saidas.push(paginas.escreverOpiniao(ctx));
-for (const f of fs.readdirSync(path.join(CONTEUDO, 'paginas')).filter((x) => x.endsWith('.md'))) saidas.push(paginas.texto(ctx, paginaMarkdown(f)));
+for (const f of ficheirosDePagina) saidas.push(paginas.texto(ctx, paginaMarkdown(f)));
 saidas.push(paginas.erro404(ctx));
 
 if (erros.length) parar(`A publicação parou: ${erros.length} ${erros.length === 1 ? 'problema' : 'problemas'}.`, erros, { tecnico: true });
@@ -492,11 +518,15 @@ fs.writeFileSync(path.join(SAIDA, '.nojekyll'), '');
 const problemas = [];
 const todosHtml = [];
 (function andar(d) { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) andar(p); else if (f.endsWith('.html')) todosHtml.push(p); } })(SAIDA);
+/* O QUE A CÉLIA ESCREVE NO PAINEL, E OS CLIENTES NAS OPINIÕES (um «{{abraço}}»), não pára a publicação por parecer um resto
+   do gerador: um «{{» ou um «NaN» só conta no que não vem dos textos deles. */
+const textosDe = (v) => (typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(textosDe) : []);
+const escrito = textosDe([site, inicio, categorias, fotos, opinioes, Object.values(neutro.artigos)]).join('\n').replace(/\s+/g, ' ');
 for (const f of todosHtml) {
   const html = fs.readFileSync(f, 'utf8');
   const onde = path.relative(SAIDA, f);
-  for (const lixo of ['{{', 'undefined', 'NaN', '[object Object]']) if (html.includes(lixo)) problemas.push(`${onde}: contém «${lixo}»`);
-  if (producao && html.includes('por-confirmar')) problemas.push(`${onde}: ainda tem texto por confirmar`);
+  for (const [lixo] of html.matchAll(/\{\{\s*[\w.]+\s*\}\}|undefined|NaN|\[object Object\]/g)) if (!escrito.includes(lixo)) problemas.push(`${onde}: contém «${lixo}»`);
+  if (producao && html.includes('<mark class="por-confirmar">')) problemas.push(`${onde}: ainda tem texto por confirmar`);
   if (!html.includes('<!-- legal-comum:livro ')) problemas.push(`${onde}: falta o botão do Livro de Reclamações`);
   for (const m of html.matchAll(/<img\b[^>]*>/g)) if (!/\salt="/.test(m[0])) problemas.push(`${onde}: imagem sem alt: ${m[0].slice(0, 80)}`);
   for (const m of html.matchAll(/\s(?:href|src|poster)="([^"]+)"/g)) {
