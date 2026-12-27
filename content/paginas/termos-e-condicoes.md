@@ -1,6 +1,6 @@
 titulo: Termos e condições
 descricao: As condições das encomendas feitas na Pokóto Wood: quem vende, preços, portes, como se encomenda pelo WhatsApp, prazos, desistência e garantia.
-atualizado: 2026-11-22
+atualizado: 2026-12-27
 ---
 ## Quem vende
 
@@ -35,7 +35,7 @@ Os portes não estão incluídos no preço dos artigos. Dependem do artigo e do 
 3. Ao carregar em «Enviar encomenda pelo WhatsApp», abre-se o WhatsApp com a encomenda escrita, para a enviar para nós.
 4. Respondemos pelo WhatsApp com o resumo da encomenda: os artigos, o total com IVA, os portes, o prazo e a forma de pagamento.
 5. A encomenda fica feita quando confirma esse resumo por mensagem.
-6. A seguir enviamos-lhe por email, para o endereço que nos indicar, a confirmação da encomenda com estas condições.
+6. O resumo e a ligação para estas condições ficam na conversa: guarde-a.
 
 **A encomenda só fica feita quando confirma o nosso resumo por mensagem.** Até lá, pode alterá-la ou desistir sem qualquer custo. Se um artigo não puder ser feito, dizemos-lhe antes de enviar o resumo.
 

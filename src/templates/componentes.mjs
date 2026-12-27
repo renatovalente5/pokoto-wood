@@ -23,7 +23,7 @@ export function promocaoNota(ctx, p) {
   const desde = typeof p.promocaoDesde === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.promocaoDesde) ? p.promocaoDesde : '';
   if (!v.anterior || !v.ate || !desde) return '';
   const mesmoAno = desde.slice(0, 4) === v.ate.slice(0, 4);
-  return `<p class="preco__promocao">Promoção de ${dataPorExtenso(desde, !mesmoAno)} a ${dataPorExtenso(v.ate, true)} · preço mais baixo nos 30 dias anteriores: ${euros(v.anterior)}</p>`;
+  return `<p class="preco__promocao" data-ate="${v.ate}">Promoção de ${dataPorExtenso(desde, !mesmoAno)} a ${dataPorExtenso(v.ate, true)} · preço mais baixo nos 30 dias anteriores: ${euros(v.anterior)}</p>`;
 }
 
 // <picture> com AVIF + WebP em várias larguras. «tamanhos» é o atributo sizes: diz ao browser
@@ -41,12 +41,16 @@ export function imagem(ctx, nome, { tamanhos = '100vw', classe = '', prioridade 
   return `<picture class="${esc(classe)}">${fontes}<img src="${ctx.asset(`img/${nome}-${m.resumo}-${meio}.webp`)}" srcset="${srcset('webp')}" sizes="${tamanhos}" width="${m.largura}" height="${m.altura}" alt="${esc(texto)}"${prioridade ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async"${estilo ? ` style="${estilo}"` : ''}></picture>`;
 }
 
+/* A promoção acaba à meia-noite, e o site só muda quando se publica: o que leva data-ate sai da página nesse dia
+   (site.js), e um preço dá lugar ao normal (data-depois), como já faz o carrinho. */
+export const ateAoFim = (v, depois) => (v.anterior && v.ate ? ` data-ate="${v.ate}"${depois ? ` data-depois="${depois}"` : ''}` : '');
+
 // O preço como se mostra: o de hoje, e o anterior riscado quando há promoção.
 export function preco(ctx, p, { grande = false, desde = false } = {}) {
   const v = precoDe(p, ctx.hoje);
   const atual = `<span class="preco__atual">${desde ? '<span class="preco__desde">Desde </span>' : ''}${euros(v.atual)}</span>`;
   if (!v.anterior) return `<p class="preco${grande ? ' preco--grande' : ''}">${atual}</p>`;
-  return `<p class="preco preco--promocao${grande ? ' preco--grande' : ''}">${atual} <s class="preco__antes"><span class="visualmente-escondido">em vez de </span>${euros(v.anterior)}</s></p>`;
+  return `<p class="preco preco--promocao${grande ? ' preco--grande' : ''}"${ateAoFim(v, euros(v.anterior))}>${atual} <s class="preco__antes"><span class="visualmente-escondido">em vez de </span>${euros(v.anterior)}</s></p>`;
 }
 
 export function desconto(ctx, p) {
@@ -67,7 +71,7 @@ export function cartaoProduto(ctx, p, { tamanhos = '(min-width: 1100px) 23vw, (m
   const v = precoDe(p, ctx.hoje);
   const pct = desconto(ctx, p);
   return `<article class="cartao">
-  <div class="cartao__foto">${imagem(ctx, p.fotos[0], { tamanhos, classe: 'cartao__img' })}${pct ? `<span class="selo selo--promocao">−${pct}%</span>` : ''}${p.maisVendido ? '<span class="selo selo--vendido">Mais vendido</span>' : ''}</div>
+  <div class="cartao__foto">${imagem(ctx, p.fotos[0], { tamanhos, classe: 'cartao__img' })}${pct ? `<span class="selo selo--promocao"${ateAoFim(v)}>−${pct}%</span>` : ''}${p.maisVendido ? '<span class="selo selo--vendido">Mais vendido</span>' : ''}</div>
   <${titulo} class="cartao__nome"><a class="cartao__ligacao" href="${ctx.url(`/produtos/${p.slug}/`)}">${esc(p.nome)}</a></${titulo}>
   ${preco(ctx, p)}
 </article>`;

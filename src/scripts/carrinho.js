@@ -321,6 +321,9 @@
     if (z.morada) linhas.push(`Morada: ${dados.morada}, ${dados.codigoPostal} ${dados.localidade}`);
     if (dados.nif) linhas.push(`NIF: ${dados.nif}`);
     if (dados.notas) linhas.push(`Observações: ${dados.notas}`);
+    // As condições vão na própria mensagem e ficam na conversa (DL 24/2014, art. 6.º).
+    linhas.push('');
+    linhas.push(`Condições: ${new URL('termos-e-condicoes/', new URL(document.body.dataset.base, location.href))}`);
     // De onde veio: só quando o endereço traz a marca de um anúncio (site.js, «a origem dos anúncios»).
     const veio = ORIGENS[new URLSearchParams(location.search).get('origem')];
     if (veio) linhas.push('', veio);

@@ -406,7 +406,7 @@ function resolverMarcadores(fonte, onde) {
     'privacidade.prazos': () => guardar(pecaLegal('privacidade-prazos', `<ul>${[
       'Pedidos de informação que não chegam a encomenda: enquanto fizerem falta para responder.',
       'Conversas e dados de uma encomenda: enquanto forem precisos para ela e para a garantia, até 3 anos depois da entrega.',
-      PRAZOS_LEGAIS.encomendas.texto.replace('Encomendas e facturas', 'Faturas'),
+      `Faturas: ${PRAZOS_LEGAIS.encomendas.anos} anos (CIVA, art. 52.º).`,
       PRAZOS_LEGAIS.registosTecnicos.texto,
     ].map((t) => `<li>${esc(t)}</li>`).join('')}</ul>`), true),
     'privacidade.frases': () => guardar(pecaLegal('privacidade-frases', frasesPrivacidade(CONFIG_PRIVACIDADE).map((t) => `<p>${esc(t)}</p>`).join('')), true),

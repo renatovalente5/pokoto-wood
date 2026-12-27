@@ -67,9 +67,16 @@ try { if (!navigator.webdriver) navigator.sendBeacon('/visita', JSON.stringify({
     addEventListener('resize', () => { cancelAnimationFrame(pedido); pedido = requestAnimationFrame(ajustarEtiquetas); });
   }
 
-  // ---------------------------------------------------------------- aviso do topo com data
-  // O site só muda quando se publica; o aviso «até 15 de outubro» sai sozinho no dia 16.
-  $$('.aviso[data-ate]').forEach((a) => { if (hojeLisboa() > a.dataset.ate) a.hidden = true; });
+  // ---------------------------------------------------------------- o que acaba numa data
+  // O site só muda quando se publica; o aviso «até 15 de outubro» sai sozinho no dia 16, e os preços de
+  // promoção dão lugar ao normal (data-depois) à mesma hora a que o carrinho passa a cobrá-lo.
+  $$('[data-ate]').forEach((e) => {
+    if (hojeLisboa() <= e.dataset.ate) return;
+    if (!e.dataset.depois) { e.hidden = true; return; }
+    $('s', e).remove();
+    e.classList.remove('preco--promocao', 'nav__preco--promocao');
+    ($('.preco__atual, b', e) || e).lastChild.nodeValue = e.dataset.depois;
+  });
 
   // ---------------------------------------------------------------- menu e gaveta do carrinho
   // A página por trás fica trancada pelo CSS (html:has(dialog[open])): derivado do próprio

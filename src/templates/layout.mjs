@@ -1,7 +1,7 @@
 // A moldura de todas as páginas: <head>, aviso, cabeçalho, rodapé, gaveta do carrinho e menu.
 import { esc, euros, numeroWhatsApp, precoDe } from './util.mjs';
 import { icones } from './icones.mjs';
-import { imagem, livroBotao } from './componentes.mjs';
+import { imagem, livroBotao, ateAoFim } from './componentes.mjs';
 import { assinatura } from '../assinatura-r-digital.mjs';
 
 function logotipo(ctx, { alto = 64, classe = 'logo' } = {}) {
@@ -38,7 +38,7 @@ function navegacao(ctx, caminho) {
   const precoNoMenu = (p) => {
     const v = precoDe(p, ctx.hoje);
     return v.anterior
-      ? `<span class="nav__preco nav__preco--promocao"><b>${euros(v.atual)}</b> <s><span class="visualmente-escondido">em vez de </span>${euros(v.anterior)}</s></span>`
+      ? `<span class="nav__preco nav__preco--promocao"${ateAoFim(v, euros(v.anterior))}><b>${euros(v.atual)}</b> <s><span class="visualmente-escondido">em vez de </span>${euros(v.anterior)}</s></span>`
       : `<span class="nav__preco"><b>${euros(v.atual)}</b></span>`;
   };
   const colunas = categoriasComArtigos(ctx).map((c) => {

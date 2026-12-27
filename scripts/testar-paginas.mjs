@@ -144,6 +144,38 @@ teste('a desistência sem frases que empurram o cliente para desistir (desistir,
   assert.match(fs.readFileSync(path.join(r.saida, 'termos-e-condicoes/index.html'), 'utf8'), /Para desistir, diga-nos pelo WhatsApp, por email/);
 });
 
+/* (27 dez 2026) Uma promoção acaba à meia-noite, o carrinho muda logo e o site só muda quando se publica: cada preço
+   de promoção leva a data e o preço que vem a seguir, para o site.js os trocar, e o robô publica às 00:15 de Lisboa
+   tanto no verão (23:15 UTC) como no inverno (00:15 UTC). */
+teste('uma promoção que acaba leva, em cada preço e em cada selo, a data e o preço normal que vem a seguir', () => {
+  const dir = conteudo('fim-da-promocao');
+  const slug = fs.readdirSync(path.join(dir, 'produtos')).map((f) => f.slice(0, -5)).find((s) => { const p = JSON.parse(fs.readFileSync(path.join(dir, `produtos/${s}.json`), 'utf8')); return p.publicado !== false && p.vendaIsolada !== false; });
+  json(dir, `produtos/${slug}.json`, (p) => Object.assign(p, { preco: 111, precoAnterior: 222, promocaoAte: '2099-12-31' }));
+  const r = construir(dir);
+  assert.equal(r.codigo, 0, `não construiu\n${r.texto}`);
+  for (const rel of ['', 'loja', `produtos/${slug}`]) {
+    const html = fs.readFileSync(path.join(r.saida, rel, 'index.html'), 'utf8');
+    const precos = [...html.matchAll(/<(?:p|span) class="(?:nav__)?preco [^"]*--promocao[^"]*"([^>]*)>([\s\S]*?)<\/s>/g)];
+    assert.ok(precos.some(([, a]) => a.includes('data-ate="2099-12-31"') && /data-depois="222\s€"/.test(a)), `${rel || 'início'}: o preço de promoção não diz quando acaba nem o que vem a seguir`);
+    for (const [, atributos, dentro] of precos) assert.equal(/data-depois="([^"]+)"/.exec(atributos)?.[1], /<\/span>([^<]+)$/.exec(dentro)[1], `${rel || 'início'}: o preço que vem a seguir não é o riscado`);
+    for (const [selo] of html.matchAll(/<span class="selo selo--promocao"[^>]*>/g)) assert.match(selo, /data-ate="\d{4}-\d\d-\d\d"/, `${rel || 'início'}: um selo de promoção sem a data`);
+  }
+  const robo = fs.readFileSync(path.join(RAIZ, '.github/workflows/publicar.yml'), 'utf8');
+  for (const hora of ["cron: '15 23 * * *'", "cron: '15 0 * * *'"]) assert.ok(robo.includes(hora), `o robô não publica às ${hora}`);
+});
+
+/* (27 dez 2026) O carrinho não pede o email: nada de prometer uma confirmação por email. As condições vão na própria
+   mensagem, e a privacidade não diz que não há dados de clientes nas páginas (há peças com nomes nas fotografias). */
+teste('as páginas dizem o que se faz: a confirmação fica na conversa, com a ligação para as condições', () => {
+  const r = construir(conteudo('o-que-se-faz'));
+  assert.equal(r.codigo, 0, `não construiu\n${r.texto}`);
+  for (const rel of ['termos-e-condicoes', 'como-encomendar', 'carrinho', 'perguntas-frequentes']) assert.doesNotMatch(fs.readFileSync(path.join(r.saida, rel, 'index.html'), 'utf8'), /enviamos-lhe (a confirmação )?por email/, `${rel}: promete um email que o carrinho não pede`);
+  assert.match(fs.readFileSync(path.join(RAIZ, 'src/scripts/carrinho.js'), 'utf8'), /`Condições: \$\{new URL\('termos-e-condicoes\/'/, 'a mensagem não leva a ligação para as condições');
+  const privacidade = fs.readFileSync(path.join(r.saida, 'politica-de-privacidade/index.html'), 'utf8');
+  assert.doesNotMatch(privacidade, /não publicamos dados pessoais de clientes|e\/ou perfil/);
+  assert.match(privacidade, /quiser que os tiremos/);
+});
+
 // ---------------------------------------------------------------- o que se muda no painel
 console.log('o que se escreve, esconde e deixa vazio no painel');
 const ler = (r, rel) => fs.readFileSync(path.join(r.saida, rel, 'index.html'), 'utf8');

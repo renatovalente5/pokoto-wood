@@ -3,7 +3,7 @@
 import { esc, euros, precoDe, dataPorExtenso, markdown, inline, textoSimples, semLigacoesPartidas, numeroWhatsApp, moradaCompleta } from './util.mjs';
 import { icones, ilustracoes } from './icones.mjs';
 import { numeroPortugues, idadeTexto, NOTA_IDADE } from '../lib/regras.mjs';
-import { imagem, preco, cartaoProduto, migalhas, botaoSeta, desconto, promocaoAte, promocaoNota } from './componentes.mjs';
+import { imagem, preco, cartaoProduto, migalhas, botaoSeta, desconto, promocaoAte, promocaoNota, ateAoFim } from './componentes.mjs';
 import { categoriasComArtigos } from './layout.mjs';
 
 const produtosDe = (ctx, cat) => ctx.produtos.filter((p) => p.categoria === cat);
@@ -341,7 +341,7 @@ export function produto(ctx, p) {
   </div>`;
 
   const selos = [
-    pct ? `<span class="selo selo--promocao">${esc(promocaoAte(ctx, p) || 'Promoção')}</span>` : '',
+    pct ? `<span class="selo selo--promocao"${ateAoFim(v)}>${esc(promocaoAte(ctx, p) || 'Promoção')}</span>` : '',
     p.personalizacao?.disponivel ? `<span class="selo selo--gravar">${icones.gravar}Personalização grátis</span>` : '',
     p.maisVendido ? '<span class="selo selo--vendido">Mais vendido</span>' : '',
   ].filter(Boolean).join('');
@@ -371,7 +371,7 @@ export function produto(ctx, p) {
       </div>` : ''}
       ${complementos.length ? `<fieldset class="complementos"><legend>Complete com</legend>${complementos.map((k) => {
         const kv = precoDe(k.p, ctx.hoje);
-        return `<label class="complemento"><input type="checkbox" name="complemento" value="${esc(k.p.slug)}">${imagem(ctx, k.p.fotos[0], { tamanhos: '56px', alt: '', classe: 'complemento__foto' })}<span class="complemento__texto"><span class="complemento__nome">${esc(k.p.nome)}</span><span class="complemento__preco">+ ${euros(kv.atual)}${kv.anterior ? ` <s><span class="visualmente-escondido">em vez de </span>${euros(kv.anterior)}</s>` : ''}</span></span></label>`;
+        return `<label class="complemento"><input type="checkbox" name="complemento" value="${esc(k.p.slug)}">${imagem(ctx, k.p.fotos[0], { tamanhos: '56px', alt: '', classe: 'complemento__foto' })}<span class="complemento__texto"><span class="complemento__nome">${esc(k.p.nome)}</span><span class="complemento__preco"${ateAoFim(kv, `+ ${euros(kv.anterior || 0)}`)}>+ ${euros(kv.atual)}${kv.anterior ? ` <s><span class="visualmente-escondido">em vez de </span>${euros(kv.anterior)}</s>` : ''}</span></span></label>`;
       }).join('')}</fieldset>` : ''}
       <div class="comprar__linha">
         <div class="quantidade" data-quantidade>
@@ -434,7 +434,7 @@ export function produto(ctx, p) {
     ${pers.disponivel ? `<details><summary>${icones.gravar}Personalização</summary><div class="acordeoes__corpo"><p>${pers.obrigatoria ? `O nome vai gravado na ${/r[ée]gua/i.test(p.nome) ? 'régua' : 'peça'}.` : 'Pode gravar o nome do seu filho, uma frase ou um desenho. A gravação está incluída no preço.'} Só tratamos da personalização depois da encomenda confirmada; a maquete vai para aprovação uns dias antes do envio, e só depois gravamos.</p><p><a href="${ctx.url('/personalizacao/')}">Como funciona a personalização</a></p></div></details>` : ''}
     ${/* Sem complementos, o quadro só repetia a linha do envio da caixa de cima; com eles, diz os portes
         de cada combinação e fica. */ ''}${envio && complementos.length ? `<details><summary>${icones.camiao}Envio e entrega</summary><div class="acordeoes__corpo">${quadroEnvio}<p><a href="${ctx.url('/como-encomendar/')}">Como encomendar e prazos</a></p></div></details>` : ''}
-    <details><summary>${icones.escudo}Segurança e fabricante</summary><div class="acordeoes__corpo"><ul><li>Use sempre sob a supervisão de um adulto.</li><li>${/desmontad/i.test(p.montagem || '') ? 'Monte e use' : 'Use'} a peça numa superfície plana e estável${p.categoria === 'torres-de-aprendizagem' ? ', sempre encostada a uma bancada' : ''}.</li></ul><p class="nota">Fabricante: ${fabricante}.${p.referencia ? ` Referência: ${esc(p.referencia)}.` : ''}</p></div></details>
+    <details><summary>${icones.escudo}Segurança e fabricante</summary><div class="acordeoes__corpo"><ul><li>Use sempre sob a supervisão de um adulto.</li><li>${/r[ée]gua/i.test(p.nome) ? 'Fixe-a bem à parede' : `${/desmontad/i.test(p.montagem || '') ? 'Monte e use' : 'Use'} a peça numa superfície plana e estável${p.categoria === 'torres-de-aprendizagem' ? ', sempre encostada a uma bancada' : ''}`}.</li>${p.categoria === 'mobiliario-montessori' ? '<li>Não deixe a criança subir para o móvel: pode tombar.</li>' : ''}</ul><p class="nota">Fabricante: ${fabricante}.${p.referencia ? ` Referência: ${esc(p.referencia)}.` : ''}</p></div></details>
   </div>`;
 
   const ops = ctx.opinioes.filter((o) => o.artigo === p.slug);
@@ -585,7 +585,7 @@ export function carrinho(ctx) {
         <div class="seguir">
           <p class="seguir__titulo">O que acontece a seguir</p>
           <ol>
-            <li>Respondemos pelo WhatsApp com o resumo da encomenda: artigos, total com IVA, portes, prazo e pagamento. A encomenda fica feita quando o confirmar por mensagem; depois enviamos-lhe a confirmação por email.</li>
+            <li>Respondemos pelo WhatsApp com o resumo da encomenda: artigos, total com IVA, portes, prazo e pagamento. A encomenda fica feita quando o confirmar por mensagem. O resumo e a ligação para as condições ficam na conversa: guarde-a.</li>
             <li>${ctx.pagamentoCurto ? `Pagamento por ${esc(ctx.pagamentoCurto)}, na totalidade: enviamos-lhe os dados depois de confirmar.` : ctx.site.entrega.pagamento ? linhaDoPainel(ctx, ctx.site.entrega.pagamento) : ctx.marcador('as formas de pagamento')}</li>
             <li data-se-gravacao hidden><strong>Uns dias antes do envio, mandamos a maquete da gravação para aprovar: só gravamos depois do seu «sim».</strong></li>
           </ol>

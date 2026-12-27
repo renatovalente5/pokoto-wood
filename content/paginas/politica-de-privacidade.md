@@ -1,6 +1,6 @@
 titulo: Política de privacidade
 descricao: Que dados pessoais tratamos, para quê e por quanto tempo: as encomendas seguem pelo WhatsApp e este site não guarda nada do que escreve.
-atualizado: 2026-12-26
+atualizado: 2026-12-27
 ---
 ## Quem trata os seus dados
 
