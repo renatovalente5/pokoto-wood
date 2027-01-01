@@ -9,9 +9,9 @@
   ],
   "resumo": "De um lado escorrega, do outro escalada. Uma peça para juntar ao triângulo, ao arco ou a ambos.",
   "descricao": "De um lado escorrega, do outro escalada. Uma peça para juntar ao triângulo, ao arco ou a ambos.\n\nVende-se também sozinha, para quem já tem o triângulo ou o arco.",
-  "preco": 70,
-  "precoAnterior": 75,
-  "promocaoAte": "2026-12-31",
+  "preco": 75,
+  "precoAnterior": null,
+  "promocaoAte": "",
   "medidas": [
     {
       "rotulo": "Comprimento",
